@@ -13,14 +13,25 @@ import Service from "./Service.ts";
 export default class Param<T = unknown> {
   ros: Ros;
   name: string;
+  numberTypeHint: "int" | "double";
   /**
    * @param options
    * @param options.ros - The ROSLIB.Ros connection handle.
    * @param options.name - The param name, like max_vel_x.
+   * @param options.numberTypeHint - If set to "double", integers in the JSON-serialized value will be suffixed with ".0" so rosapi treats them as floating-point. Defaults to "int".
    */
-  constructor({ ros, name }: { ros: Ros; name: string }) {
+  constructor({
+    ros,
+    name,
+    numberTypeHint = "int",
+  }: {
+    ros: Ros;
+    name: string;
+    numberTypeHint?: "int" | "double";
+  }) {
     this.ros = ros;
     this.name = name;
+    this.numberTypeHint = numberTypeHint;
   }
   /**
    * Fetch the value of the param.
@@ -78,7 +89,16 @@ export default class Param<T = unknown> {
 
     const request = {
       name: this.name,
-      value: JSON.stringify(value),
+      value:
+        this.numberTypeHint === "double"
+          ? // Append ".0" to integers so rosapi parses them as doubles.
+            // The regex matches integers preceded by [, comma, colon,
+            // or start-of-string and followed by ,, ], }, or end-of-string.
+            JSON.stringify(value).replace(
+              /(?<=[[,:]|^)-?\d+(?=[,\]}]|$)/g,
+              "$&.0",
+            )
+          : JSON.stringify(value),
     };
 
     paramClient.callService(

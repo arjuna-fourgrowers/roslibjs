@@ -48,6 +48,40 @@ describe("Param setting", function () {
     });
   });
 
+  it("Param.set double", async () => {
+    const doubleParam = ros.Param<number>({
+      name: PARAM_NAME,
+      numberTypeHint: "double",
+    });
+    const setCallback = vi.fn();
+    doubleParam.set(-42, setCallback);
+    await vi.waitFor(() => {
+      expect(setCallback).toHaveBeenCalled();
+    });
+    const getCallback = vi.fn();
+    doubleParam.get(getCallback);
+    await vi.waitFor(() => {
+      expect(getCallback).toHaveBeenCalledWith(-42.0);
+    });
+  });
+
+  it("Param.set array of doubles", async () => {
+    const doubleArrayParam = ros.Param<number[]>({
+      name: PARAM_NAME,
+      numberTypeHint: "double",
+    });
+    const setCallback = vi.fn();
+    doubleArrayParam.set([1.0, -2, 3.5, 0], setCallback);
+    await vi.waitFor(() => {
+      expect(setCallback).toHaveBeenCalled();
+    });
+    const getCallback = vi.fn();
+    doubleArrayParam.get(getCallback);
+    await vi.waitFor(() => {
+      expect(getCallback).toHaveBeenCalledWith([1.0, -2.0, 3.5, 0.0]);
+    });
+  });
+
   // Known issue with getting params being able to hang in Humble because it had no timeout.
   // This doesn't even work with `ros2 param list` at the CLI in our test environment :(
   it.skipIf(process.env["ROS_DISTRO"] === "humble")(
